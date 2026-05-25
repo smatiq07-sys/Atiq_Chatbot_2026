@@ -1,0 +1,18 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-docx
+openpyxl
+python-pptx
+PyMuPDF
+google-genai
+groq
+openai
+python-dotenv
+aiofiles
+Pillow
+httpx
+# Video generation (free, no API key needed)
+edge-tts
+moviepy
+imageio[ffmpeg]

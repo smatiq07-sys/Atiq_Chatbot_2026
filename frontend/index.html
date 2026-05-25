@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartDoc AI — Office File Chatbot</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════════════ TOP BAR ══════════════════════════════════════ -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+      <i class="fa fa-bars"></i>
+    </button>
+    <div class="logo">
+      <i class="fa-solid fa-robot logo-icon"></i>
+      <span class="logo-text">SmartDoc<span class="logo-accent">AI</span></span>
+    </div>
+    <button class="model-pill" id="modelPill" onclick="toggleModelPicker()" title="Switch AI model">
+      <span class="model-dot pulse" id="modelDot"></span>
+      <span id="modelPillName">Loading…</span>
+      <i class="fa fa-chevron-down model-chevron" id="modelChevron"></i>
+    </button>
+  </div>
+  <div class="topbar-right">
+    <button class="btn-icon skills-topbtn" onclick="openSkills()" title="AI Skills library">
+      <i class="fa fa-bolt"></i><span class="btn-label"> Skills</span>
+    </button>
+    <button class="btn-icon" onclick="newChat()" title="New chat">
+      <i class="fa fa-plus"></i><span class="btn-label"> New Chat</span>
+    </button>
+    <button class="btn-icon settings-btn" onclick="openSettings()" title="API Key Settings" id="settingsBtn">
+      <i class="fa fa-key"></i><span class="btn-label"> API Keys</span>
+      <span class="key-count-badge" id="keyCountBadge">0</span>
+    </button>
+    <button class="btn-icon icon-only" onclick="toggleTheme()" title="Toggle theme" id="themeBtn">
+      <i class="fa fa-moon"></i>
+    </button>
+  </div>
+</header>
+
+<!-- ══════════════════════════ MODEL PICKER ══════════════════════════════════ -->
+<div class="overlay" id="modelPickerOverlay" onclick="closeModelPicker()"></div>
+<div class="model-picker" id="modelPicker">
+  <div class="panel-header">
+    <span><i class="fa fa-robot"></i> Choose AI Model</span>
+    <button onclick="closeModelPicker()" class="panel-close"><i class="fa fa-xmark"></i></button>
+  </div>
+  <div class="model-picker-hint">
+    <i class="fa fa-circle-check" style="color:var(--green)"></i>
+    Only showing models with active API keys &nbsp;·&nbsp; <strong onclick="closeModelPicker();openSettings()" style="cursor:pointer;color:var(--accent)">＋ Add more keys</strong>
+  </div>
+  <div class="model-picker-body" id="modelPickerBody"></div>
+</div>
+
+<!-- ══════════════════════════ SKILLS PANEL ══════════════════════════════════ -->
+<div class="overlay" id="skillsOverlay" onclick="closeSkills()"></div>
+<div class="skills-panel" id="skillsPanel">
+
+  <div class="panel-header skills-panel-header">
+    <div class="skills-header-left">
+      <div class="skills-header-icon"><i class="fa fa-bolt"></i></div>
+      <div>
+        <div class="skills-title">AI Skills</div>
+        <div class="skills-subtitle">One-click AI tasks for your documents</div>
+      </div>
+    </div>
+    <button onclick="closeSkills()" class="panel-close"><i class="fa fa-xmark"></i></button>
+  </div>
+
+  <!-- Category tabs -->
+  <div class="skills-tabs" id="skillsTabs">
+    <button class="skill-tab active"   data-cat="all"       onclick="filterSkills('all')">⚡ All</button>
+    <button class="skill-tab advanced" data-cat="advanced"   onclick="filterSkills('advanced')">🧠 Advanced</button>
+    <button class="skill-tab excel"    data-cat="excel"      onclick="filterSkills('excel')">📊 Excel ★</button>
+    <button class="skill-tab generate" data-cat="generate"   onclick="filterSkills('generate')">🎬 Generate</button>
+    <button class="skill-tab word"     data-cat="word"       onclick="filterSkills('word')">📄 Word</button>
+    <button class="skill-tab ppt"      data-cat="ppt"        onclick="filterSkills('ppt')">📑 PowerPoint</button>
+    <button class="skill-tab pdf"      data-cat="pdf"        onclick="filterSkills('pdf')">📋 PDF</button>
+    <button class="skill-tab gen"      data-cat="general"    onclick="filterSkills('general')">🌐 General</button>
+  </div>
+
+  <!-- Skills grid -->
+  <div class="skills-body" id="skillsBody"></div>
+
+</div>
+
+<!-- ══════════════════════════ SETTINGS MODAL ════════════════════════════════ -->
+<div class="overlay" id="settingsOverlay" onclick="closeSettings()"></div>
+<div class="settings-modal" id="settingsModal">
+  <div class="panel-header settings-header">
+    <div class="settings-header-left">
+      <div class="settings-header-icon"><i class="fa fa-key"></i></div>
+      <div>
+        <div class="settings-title">API Keys</div>
+        <div class="settings-subtitle">Add your free keys to unlock all AI models</div>
+      </div>
+    </div>
+    <button onclick="closeSettings()" class="panel-close"><i class="fa fa-xmark"></i></button>
+  </div>
+  <div class="settings-infobar">
+    <i class="fa fa-shield-halved" style="color:var(--green)"></i>
+    <span>Keys are saved to your local <code>.env</code> file only — never sent anywhere else.</span>
+  </div>
+  <div class="settings-body" id="settingsBody">
+    <div class="settings-loading"><i class="fa fa-circle-notch fa-spin"></i> Loading…</div>
+  </div>
+  <div class="settings-footer">
+    <div class="settings-footer-left" id="saveStatus"></div>
+    <div class="settings-footer-right">
+      <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+      <button class="btn-primary" onclick="saveAllKeys()" id="saveBtn">
+        <i class="fa fa-floppy-disk"></i> Save All Keys
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ LAYOUT ════════════════════════════════════════ -->
+<div class="layout">
+
+  <!-- ════════════════════════ SIDEBAR ════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="section-title"><i class="fa fa-folder-open"></i> Files</div>
+      <div class="upload-zone" id="uploadZone"
+           ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)"
+           ondrop="handleDrop(event)" onclick="document.getElementById('fileInput').click()">
+        <i class="fa fa-cloud-arrow-up upload-icon"></i>
+        <div class="upload-text">Drop files or click to upload</div>
+        <div class="upload-sub">Word · Excel · PowerPoint · PDF · Images · Text</div>
+        <div class="upload-sub" style="color:var(--accent);opacity:.85;margin-top:3px">
+          🎙️ Video &amp; Audio → auto-transcribed to text
+        </div>
+        <div class="upload-sub" style="opacity:.5;margin-top:2px">Unlimited files · Up to 500 MB</div>
+      </div>
+      <input type="file" id="fileInput" multiple hidden
+             accept=".docx,.doc,.xlsx,.xls,.xlsm,.pptx,.ppt,.pdf,.txt,.md,.csv,.json,.xml,.html,.htm,.py,.js,.ts,.css,.png,.jpg,.jpeg,.gif,.bmp,.webp,.mp4,.mkv,.avi,.mov,.wmv,.webm,.flv,.m4v,.mp3,.wav,.m4a,.ogg,.flac,.aac,.wma,.opus"
+             onchange="handleFileSelect(event)" />
+      <div id="uploadProgress" class="upload-progress hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Uploading…</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section files-section">
+      <div class="files-header">
+        <span id="fileCount" class="file-count">0 files</span>
+        <button class="btn-tiny danger" onclick="clearAllFiles()" title="Remove all"><i class="fa fa-trash"></i></button>
+      </div>
+      <div id="fileList" class="file-list">
+        <div class="empty-files"><i class="fa fa-file-circle-plus"></i><span>No files yet</span></div>
+      </div>
+    </div>
+
+    <!-- Quick Skills shortcut in sidebar -->
+    <div class="sidebar-section">
+      <div class="section-title"><i class="fa fa-bolt"></i> Quick Skills</div>
+      <div class="sidebar-skills" id="sidebarSkills">
+        <!-- Top 4 Excel skills rendered by JS -->
+      </div>
+      <button class="view-all-skills-btn" onclick="openSkills()">
+        <i class="fa fa-grid-2"></i> View All 30+ Skills
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="ai-status"><span class="status-dot green"></span><span id="aiStatus">AI Ready</span></div>
+      <div class="free-badge">✨ 100% Free AI</div>
+    </div>
+  </aside>
+
+  <!-- ════════════════════════ CHAT ════════════════════════════════════════ -->
+  <main class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome-card" id="welcomeCard">
+        <div class="welcome-icon"><i class="fa-solid fa-robot"></i></div>
+        <h2>Hello! I'm SmartDoc AI</h2>
+        <p>Upload any Office file and ask me anything.<br>
+           Use <strong>⚡ Skills</strong> for one-click AI tasks or <strong>15+ free AI models</strong>.</p>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="sendQuick('Summarize the uploaded files')">
+            <i class="fa fa-file-lines"></i> Summarize files
+          </button>
+          <button class="quick-btn" onclick="openSkills(); filterSkills('excel')">
+            <i class="fa fa-table-cells"></i> Excel Skills
+          </button>
+          <button class="quick-btn" onclick="sendQuick('Analyze the data and give me key insights with statistics')">
+            <i class="fa fa-chart-bar"></i> Analyze data
+          </button>
+          <button class="quick-btn" onclick="openSkills()">
+            <i class="fa fa-bolt"></i> All Skills
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <div class="file-badge" id="fileBadge" title="Files in context">
+          <i class="fa fa-paperclip"></i><span id="fileBadgeCount">0</span>
+        </div>
+        <textarea id="messageInput" class="message-input"
+          placeholder="Ask anything about your files… or use ⚡ Skills for one-click tasks"
+          rows="1"
+          onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+        <button class="skill-quick-btn-input" onclick="openSkills()" title="Open Skills panel">
+          <i class="fa fa-bolt"></i>
+        </button>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <i class="fa fa-paper-plane"></i>
+        </button>
+      </div>
+      <div class="input-hint">
+        <kbd>Enter</kbd> send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> new line &nbsp;·&nbsp;
+        <span id="inputModelHint" style="color:var(--accent);font-weight:600"></span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════ VIDEO MODAL ═══════════════════════════════════ -->
+<div class="overlay" id="videoOverlay" onclick="closeVideoModal()"></div>
+<div class="video-modal" id="videoModal">
+  <div class="panel-header">
+    <span><i class="fa fa-film"></i> Generate Video with Voice</span>
+    <button onclick="closeVideoModal()" class="panel-close"><i class="fa fa-xmark"></i></button>
+  </div>
+  <div class="video-modal-body">
+    <div class="video-info-bar">
+      <i class="fa fa-circle-info" style="color:var(--accent)"></i>
+      <span>Uses <strong>Edge TTS</strong> (Microsoft, free) + <strong>MoviePy</strong> — no API key needed!</span>
+    </div>
+    <div class="video-form">
+      <label class="video-label">Video Title</label>
+      <input type="text" id="videoTitle" class="video-input" placeholder="My SmartDoc AI Video" value="SmartDoc AI Presentation" />
+      <label class="video-label">Narrator Voice</label>
+      <select id="voiceSelect" class="video-select">
+        <option value="en-US-AriaNeural">🎙️ Aria — US Female (Natural)</option>
+        <option value="en-US-GuyNeural">🎙️ Guy — US Male</option>
+        <option value="en-GB-SoniaNeural">🎙️ Sonia — UK Female</option>
+        <option value="en-AU-NatashaNeural">🎙️ Natasha — Australian Female</option>
+        <option value="en-IN-NeerjaNeural">🎙️ Neerja — Indian Female</option>
+        <option value="en-US-JennyNeural">🎙️ Jenny — US Female (Friendly)</option>
+      </select>
+      <div class="video-note">
+        <i class="fa fa-lightbulb"></i>
+        <span>Video includes: narrated slides · background music · professional layout · auto-generated from AI content</span>
+      </div>
+    </div>
+    <div class="video-progress" id="videoProgress" style="display:none">
+      <div class="video-progress-bar"><div class="video-progress-fill" id="videoProgressFill"></div></div>
+      <div class="video-progress-text" id="videoProgressText">Generating…</div>
+    </div>
+  </div>
+  <div class="video-modal-footer">
+    <button class="btn-secondary" onclick="closeVideoModal()">Cancel</button>
+    <button class="btn-primary video-gen-btn" id="videoGenBtn" onclick="generateVideoFile()">
+      <i class="fa fa-film"></i> Generate MP4 Video
+    </button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
